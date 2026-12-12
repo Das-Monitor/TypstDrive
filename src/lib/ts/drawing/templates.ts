@@ -1,14 +1,11 @@
 export interface ShapeSkeleton {
     type: 'rectangle' | 'ellipse' | 'diamond' | 'arrow' | 'text' | 'line';
-    id?: string;
     x: number;
     y: number;
     width?: number;
     height?: number;
     text?: string;
     label?: { text: string };
-    start?: { id: string };
-    end?: { id: string };
     points?: [number, number][];
     strokeStyle?: 'solid' | 'dashed';
 }
@@ -21,37 +18,48 @@ export interface BuiltInTemplate {
     shapes: ShapeSkeleton[];
 }
 
-function box(id: string, x: number, y: number, text: string, type: ShapeSkeleton['type'] = 'rectangle'): ShapeSkeleton {
-    return { type, id, x, y, width: 180, height: 70, label: { text } };
+function box(x: number, y: number, text: string, type: ShapeSkeleton['type'] = 'rectangle', width = 180, height = 70): ShapeSkeleton {
+    return { type, x, y, width, height, label: { text } };
 }
 
-function arrow(from: string, to: string, x: number, y: number): ShapeSkeleton {
-    return { type: 'arrow', x, y, start: { id: from }, end: { id: to } };
+function connector(type: 'arrow' | 'line', x: number, y: number, steps: [number, number][], label?: string): ShapeSkeleton {
+    const points: [number, number][] = [[0, 0], ...steps];
+    const xs = points.map(([pointX]) => pointX);
+    const ys = points.map(([, pointY]) => pointY);
+    return {
+        type,
+        x,
+        y,
+        width: Math.max(...xs) - Math.min(...xs),
+        height: Math.max(...ys) - Math.min(...ys),
+        points,
+        ...(label ? { label: { text: label } } : {})
+    };
 }
 
 const flowchart: ShapeSkeleton[] = [
-    box('start', 0, 0, 'Start', 'ellipse'),
-    box('step', 0, 140, 'Do something'),
-    box('decision', 0, 280, 'Done?', 'diamond'),
-    box('end', 0, 440, 'End', 'ellipse'),
-    box('again', 280, 280, 'Try again'),
-    arrow('start', 'step', 90, 70),
-    arrow('step', 'decision', 90, 210),
-    arrow('decision', 'end', 90, 350),
-    arrow('decision', 'again', 180, 315),
-    arrow('again', 'step', 370, 280)
+    box(0, 0, 'Start', 'ellipse'),
+    box(0, 140, 'Do something'),
+    box(-10, 280, 'Done?', 'diamond', 200, 100),
+    box(0, 460, 'End', 'ellipse'),
+    box(300, 295, 'Try again'),
+    connector('arrow', 90, 70, [[0, 70]]),
+    connector('arrow', 90, 210, [[0, 70]]),
+    connector('arrow', 90, 380, [[0, 80]], 'Yes'),
+    connector('arrow', 190, 330, [[110, 0]], 'No'),
+    connector('arrow', 390, 295, [[0, -120], [-210, -120]])
 ];
 
 const mindMap: ShapeSkeleton[] = [
-    box('centre', 300, 200, 'Main idea', 'ellipse'),
-    box('one', 0, 0, 'Idea 1'),
-    box('two', 600, 0, 'Idea 2'),
-    box('three', 0, 400, 'Idea 3'),
-    box('four', 600, 400, 'Idea 4'),
-    arrow('centre', 'one', 320, 220),
-    arrow('centre', 'two', 460, 220),
-    arrow('centre', 'three', 320, 260),
-    arrow('centre', 'four', 460, 260)
+    box(300, 200, 'Main idea', 'ellipse'),
+    box(0, 0, 'Idea 1'),
+    box(600, 0, 'Idea 2'),
+    box(0, 400, 'Idea 3'),
+    box(600, 400, 'Idea 4'),
+    connector('line', 320, 210, [[-140, -140]]),
+    connector('line', 460, 210, [[140, -140]]),
+    connector('line', 320, 260, [[-140, 140]]),
+    connector('line', 460, 260, [[140, 140]])
 ];
 
 const timeline: ShapeSkeleton[] = [
