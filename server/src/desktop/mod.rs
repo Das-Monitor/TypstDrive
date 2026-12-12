@@ -25,6 +25,7 @@ pub mod link_codes;
 pub mod projects;
 pub mod folders;
 pub mod documents;
+pub mod drawings;
 pub mod files;
 pub mod packages;
 pub mod spaces;
@@ -55,12 +56,16 @@ fn version_at_least(actual: &str, required: &str) -> bool {
 pub struct ServerVersionInfo {
     pub server_version: String,
     pub min_desktop_version: String,
+    pub features: Vec<&'static str>,
 }
+
+const DESKTOP_FEATURES: [&str; 5] = ["drawings", "references", "fonts", "renames", "drawing-scenes"];
 
 pub async fn version_info() -> Json<ServerVersionInfo> {
     Json(ServerVersionInfo {
         server_version: env!("CARGO_PKG_VERSION").to_string(),
         min_desktop_version: MIN_DESKTOP_VERSION.to_string(),
+        features: DESKTOP_FEATURES.to_vec(),
     })
 }
 

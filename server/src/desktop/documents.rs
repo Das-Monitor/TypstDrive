@@ -291,6 +291,8 @@ pub async fn create_document(
 #[derive(Deserialize)]
 pub struct MoveDocumentBody {
     pub folder_id: Option<String>,
+    #[serde(default)]
+    pub title: Option<String>,
 }
 
 pub async fn move_document(
@@ -312,6 +314,16 @@ pub async fn move_document(
     .execute(&state.db)
     .await
     .map_err(crate::http::server_errors::hidden)?;
+
+    if let Some(title) = payload.title.as_deref().map(str::trim).filter(|title| !title.is_empty()) {
+        sqlx::query(sql("UPDATE documents SET title = $1 WHERE id = $2 AND owner_id = $3"))
+            .bind(title)
+            .bind(&id)
+            .bind(&user_id)
+            .execute(&state.db)
+            .await
+            .map_err(crate::http::server_errors::hidden)?;
+    }
 
     crate::sharing::access::revalidate_resource(&state, crate::sharing::access::Resource::Document(id.clone())).await;
 

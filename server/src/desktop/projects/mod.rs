@@ -143,6 +143,8 @@ pub async fn delete_project(
 #[derive(Deserialize)]
 pub struct MoveProjectBody {
     pub folder_id: Option<String>,
+    #[serde(default)]
+    pub name: Option<String>,
 }
 
 pub async fn move_project(
@@ -164,6 +166,16 @@ pub async fn move_project(
     .execute(&state.db)
     .await
     .map_err(crate::http::server_errors::hidden)?;
+
+    if let Some(name) = payload.name.as_deref().map(str::trim).filter(|name| !name.is_empty()) {
+        sqlx::query(sql("UPDATE projects SET name = $1 WHERE id = $2 AND owner_id = $3"))
+            .bind(name)
+            .bind(&project_id)
+            .bind(&user_id)
+            .execute(&state.db)
+            .await
+            .map_err(crate::http::server_errors::hidden)?;
+    }
 
     crate::sharing::access::revalidate_resource(&state, crate::sharing::access::Resource::Project(project_id.clone())).await;
 

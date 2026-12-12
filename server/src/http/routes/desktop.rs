@@ -1,6 +1,6 @@
 use axum::{routing::{delete, get, patch, post, put}, Router};
 
-use crate::{accounts, desktop, drive, packages, sharing, templates, themes, trash, AppState};
+use crate::{accounts, citations, desktop, drive, fonts, packages, sharing, templates, themes, trash, AppState};
 use crate::http::upload_limits;
 
 pub fn routes() -> Router<AppState> {
@@ -20,6 +20,31 @@ pub fn routes() -> Router<AppState> {
         .route("/documents", get(desktop::documents::list_documents).post(desktop::documents::create_document))
         .route("/documents/{id}", get(desktop::documents::pull_document).put(desktop::documents::push_document).delete(desktop::documents::delete_document).patch(desktop::documents::move_document))
         .route("/shared", get(desktop::documents::list_shared))
+        .route("/drawings", get(desktop::drawings::list_drawings))
+        .route("/fonts/policy", get(fonts::policy::own_policy))
+        .route("/fonts/google", get(fonts::handlers::search_google))
+        .route("/fonts/files/{id}", get(fonts::handlers::font_file))
+        .route("/fonts/libraries/{library}", get(fonts::handlers::get_library))
+        .route("/fonts/libraries/{library}/google", post(fonts::handlers::import_google))
+        .route("/fonts/libraries/{library}/families/{id}", delete(fonts::handlers::delete_family))
+        .route("/fonts/libraries/{library}/files/{id}", delete(fonts::handlers::delete_file))
+        .route("/citations/lookup", post(citations::entries::lookup))
+        .route("/references", get(citations::library::handlers::libraries))
+        .route("/references/{library}", get(citations::library::handlers::get_library))
+        .route("/references/{library}/items", post(citations::library::handlers::add_item))
+        .route("/references/{library}/items/remove", post(citations::library::handlers::remove_items))
+        .route("/references/{library}/items/{id}", put(citations::library::handlers::update_item))
+        .route("/references/{library}/lookup", post(citations::library::handlers::look_up_item))
+        .route("/references/{library}/collections", post(citations::library::handlers::create_collection))
+        .route("/references/{library}/collections/{id}", patch(citations::library::handlers::rename_collection).delete(citations::library::handlers::delete_collection))
+        .route("/references/{library}/collections/{id}/items", post(citations::library::handlers::change_membership))
+        .route("/references/{library}/import/preview", post(citations::library::handlers::preview_import).layer(upload_limits::encoded_uploads()))
+        .route("/references/{library}/import/apply", post(citations::library::handlers::apply_import).layer(upload_limits::encoded_uploads()))
+        .route("/references/{library}/export", get(citations::library::handlers::export))
+        .route("/drawings/library", get(drive::drawing_library::get_library).put(drive::drawing_library::save_library))
+        .route("/drawings/templates", get(drive::drawing_library::list_templates))
+        .route("/drawings/{id}/scene", get(drive::drawing_library::scene).put(drive::drawing_library::replace_scene).layer(upload_limits::encoded_uploads()))
+        .route("/drawings/{id}/export", get(drive::drawing_images::export_images).put(drive::drawing_images::save_encoded_export).layer(upload_limits::encoded_uploads()))
         .route("/spaces", get(desktop::spaces::list_spaces))
         .route("/files", get(desktop::files::list_account_files).post(desktop::files::upload_account_file).layer(upload_limits::encoded_uploads()))
         .route("/files/{id}", get(desktop::files::pull_account_file).patch(desktop::files::rename_account_file).delete(desktop::files::delete_account_file))
@@ -37,7 +62,7 @@ pub fn routes() -> Router<AppState> {
         .route("/tags", get(drive::organize::tags::list_tags).post(drive::organize::tags::create_tag))
         .route("/tags/{id}", patch(drive::organize::tags::update_tag).delete(drive::organize::tags::delete_tag))
         .route("/tags/{id}/items/{kind}/{item_id}", put(drive::organize::tags::tag_item).delete(drive::organize::tags::untag_item))
-        .route("/recent", get(drive::organize::recent::list_recent))
+        .route("/recent", get(drive::organize::recent::list_recent).delete(drive::organize::recent::clear_recent))
         .route("/recent/{kind}/{id}", put(drive::organize::recent::record_opened))
         .route("/grammar", get(crate::integrations::grammar::status).post(crate::integrations::grammar::check))
         .route("/comments/{id}", patch(drive::comments::update_comment).delete(drive::comments::delete_comment))

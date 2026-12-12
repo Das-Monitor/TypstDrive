@@ -197,3 +197,34 @@ pub async fn scene(State(state): State<AppState>, SignedInUser(user_id): SignedI
         .ok_or((StatusCode::NOT_FOUND, "The drawing has no content yet".to_string()))?;
     Ok(([(header::CONTENT_TYPE, "application/json")], file))
 }
+
+#[derive(Deserialize)]
+pub struct SceneUpdate {
+    scene: String,
+}
+
+const MAX_SCENE_BYTES: usize = 50 * 1024 * 1024;
+
+pub async fn replace_scene(
+    State(state): State<AppState>,
+    SignedInUser(user_id): SignedInUser,
+    Path(document_id): Path<String>,
+    Json(update): Json<SceneUpdate>,
+) -> Result<StatusCode, ApiError> {
+    require_editable_drawing(&state, &document_id, &user_id).await?;
+    if update.scene.len() > MAX_SCENE_BYTES {
+        return Err((StatusCode::PAYLOAD_TOO_LARGE, "This drawing is too large".to_string()));
+    }
+    let content = super::drawings::restore(&state, &document_id, &update.scene)
+        .await
+        .map_err(|message| (StatusCode::BAD_REQUEST, message))?;
+    sqlx::query(sql("UPDATE documents SET content = $1, updated_at = $2 WHERE id = $3"))
+        .bind(content)
+        .bind(crate::db::timestamp_now())
+        .bind(&document_id)
+        .execute(&state.db)
+        .await
+        .map_err(internal_error)?;
+    crate::drive::activity::mark_document_edited(&state, &document_id, Some(&user_id)).await;
+    Ok(StatusCode::NO_CONTENT)
+}
