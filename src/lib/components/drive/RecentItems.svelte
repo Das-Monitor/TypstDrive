@@ -1,13 +1,13 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import DriveSectionTitle from './DriveSectionTitle.svelte';
-    import { fetchRecent, openedAgo, recentIcon, recentUrl, type RecentItem } from '#lib/ts/drive/recent';
+    import { fetchRecent, openedAgo, recentIcon, recentRefreshStore, recentUrl, type RecentItem } from '#lib/ts/drive/recent';
 
     let items = $state<RecentItem[]>([]);
 
-    onMount(async () => {
-        items = await fetchRecent();
+    $effect(() => {
+        $recentRefreshStore;
+        fetchRecent().then((loaded) => (items = loaded));
     });
 </script>
 

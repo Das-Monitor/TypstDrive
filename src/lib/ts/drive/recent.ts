@@ -1,3 +1,5 @@
+import { writable } from 'svelte/store';
+
 export type RecentKind = 'document' | 'project';
 
 export interface RecentItem {
@@ -6,6 +8,12 @@ export interface RecentItem {
     name: string;
     language: string | null;
     opened_at: string;
+}
+
+export const recentRefreshStore = writable(0);
+
+export function refreshRecent() {
+    recentRefreshStore.update((count) => count + 1);
 }
 
 export function recordOpened(kind: RecentKind, id: string) {

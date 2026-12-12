@@ -32,6 +32,7 @@
     import { loadTags, tagPickerStore, tagsByItem } from '#lib/ts/drive/tags';
     import TagPickerModal from '#lib/components/drive/tags/TagPickerModal.svelte';
     import RecentItems from '#lib/components/drive/RecentItems.svelte';
+    import { refreshRecent } from '#lib/ts/drive/recent';
     import NewDrawingModal from '#lib/components/drive/NewDrawingModal.svelte';
     import DocumentImportModal from '#lib/components/drive/DocumentImportModal.svelte';
     import { templateParameter, type TemplateChoice } from '#lib/ts/drawing/templates';
@@ -98,6 +99,7 @@
             if (type === 'folder') folders = folders.filter(f => f.id !== id);
             if (type === 'file') files = files.filter(f => f.id !== id);
             if (type === 'project') projects = projects.filter(p => p.id !== id);
+            refreshRecent();
             if (canUndoDelete($trashRetentionStore)) announceDeleted([{ category: type, id }], `'${name}'`, loadDocs);
         }
         showDeleteModal = false;
@@ -152,6 +154,7 @@
             }
         } finally {
             loading = false;
+            refreshRecent();
         }
     }
 
